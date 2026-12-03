@@ -2,26 +2,31 @@ healthCheckTimeout: 600
 macros:
   "default_ctx": 131072
   "default_args": "--cache-type-k q8_0 --cache-type-v q8_0 --load-mode none --gpu-layers all --flash-attn on --parallel 1 --spec-type draft-mtp-adaptive,ngram-mod --spec-ngram-mod-n-match 45 --spec-draft-n-max 9 --spec-draft-n-start 9 --no-mmproj-offload"
-  "llama_bin": "/home/simeng/.llama-stew675/llama-server"
+  "llama_bin": "/home/simeng/.llama-stew675-919794500/bin/llama-server"
+  #"llama_bin": "/home/simeng/.llama-stew675/llama-server"
   #"llama_bin": "/home/simeng/.llama-b11669/llama"
   #"llama_bin": "/home/simeng/.llama-b11258/llama"
   "audio_bin": /home/simeng/.local/bin/audiocpp_server
+  "strata_py": /home/simeng/.local/share/strata/terminal/current/python/bin/python3.12
+  "strata_serve": /home/simeng/.local/share/strata/terminal/current/serve/server.py
+  "strata_model_cfg": /home/simeng/.local/share/strata/install/strata-inkling-2-mini-sq-20.json
+  "rad_port": /home/simeng/.local/bin/rad-port
 models:
-  qwen-3.8-q6:
-    env:
-      - "CUDA_VISIBLE_DEVICES=0"
-    cmd: ${llama_bin} -hf unsloth/Qwen3.8-27B-GGUF:UD-Q6_K_XL --port ${PORT} ${default_args} -c 100000
+  qwen-3.8-27b-iq8r-dflash:
+    # radiance: Qwen3.8-27B IQ8R + DFlash2 (StillDeadcode/qwen3.8-27b-iq8r-dflash, 29 GiB), card 0
+    cmd: ${rad_port} ${PORT} /home/simeng/.config/radiance/qwen-27b-rad.yaml
+  inkling-2-mini-iq4r-v4:
+    # radiance: Inkling 2 Mini IQ4R-V4 + DFlash2 (StillDeadcode/inkling-2-mini-iq4r-v4, 14.43 GiB), card 0
+    cmd: ${rad_port} ${PORT} /home/simeng/.config/radiance/inkling-2-mini-rad.yaml
   qwen-3.8-q4:
     env:
       - "CUDA_VISIBLE_DEVICES=0"
     cmd: ${llama_bin} -hf unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL --port ${PORT} ${default_args} --temperature 1.0 --top-k 20 --min-p 0.0 --presence-penalty 0.0 --repeat-penalty 1.0 --ctx-size 131072
-  qwen-27b:
-    env:
-      - "CUDA_VISIBLE_DEVICES=0"
-    cmd: ${llama_bin} -hf DavidAU/Qwen3.6-27B-Fable-Fusion-711-Uncensored-Heretic-NM-DAU-NEO-MAX-MTP-GGUF:Q4_K_M --port ${PORT} ${default_args}
-  muse-glimmer:
-    env:
-      - "CUDA_VISIBLE_DEVICES=0"
-    cmd: ${llama_bin} -hf unsloth/Muse-Glimmer-30B-GGUF:UD-Q6_K_XL --port ${PORT} ${default_args}
-  omnivoice-q8_0:
-    cmd: ${audio_bin} --config /home/simeng/.config/audiocpp/omnivoice.json --backend hip --ui --port ${PORT}
+  strata:
+    cmd: ${strata_py} ${strata_serve} --engine strata --config ${strata_model_cfg} --port ${PORT}
+  krea-2-turbo-iq8r:
+    # radiance: Krea 2 Turbo IQ8R text-to-image (StillDeadcode/krea-2-turbo-radiance-iq8r, 16.4 GiB), card 0; /v1/images/generations
+    cmd: ${rad_port} ${PORT} /home/simeng/.config/radiance/krea-2-turbo-rad.yaml
+  minimax-music3-bf16:
+    # radiance: MiniMax-Music3 bf16 music (StillDeadcode/minimax-music3-bf16, 20.5 GiB), card 0; /v1/audio/speech
+    cmd: ${rad_port} ${PORT} /home/simeng/.config/radiance/minimax-music3-rad.yaml
